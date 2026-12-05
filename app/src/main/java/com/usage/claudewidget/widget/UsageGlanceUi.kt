@@ -38,7 +38,6 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.usage.claudewidget.R
-import com.usage.claudewidget.agent.AgentLight
 import com.usage.claudewidget.ui.MainActivity
 
 /** Immutable view state handed to the composable; assembled from Storage on each render. */
@@ -52,8 +51,6 @@ data class WidgetState(
     val stale: Boolean,
     /** Local time of the last successful fetch, e.g. "14:05", or "" if unknown. */
     val updatedAt: String = "",
-    /** Claude Code sessions, for the optional status light. */
-    val agentLight: AgentLight = AgentLight.NONE,
 )
 
 /** One usage limit as the layouts draw it. */
@@ -128,41 +125,32 @@ fun UsageWidgetContent(state: WidgetState, config: WidgetConfig = WidgetConfig.D
         actionStartActivity(Intent(context, TapActivity::class.java))
     }
 
-    val padV = if (tiny) 8.dp else 12.dp
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
             .appWidgetBackground()
             .widgetBackground(config.background)
             .widgetCorners()
+            .padding(
+                horizontal = if (w == WidthClass.NARROW) 6.dp else if (tiny) 8.dp else 12.dp,
+                vertical = if (tiny) 8.dp else 12.dp,
+            )
             .clickable(tap),
     ) {
-        Box(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .padding(
-                    horizontal = if (w == WidthClass.NARROW) 6.dp else if (tiny) 8.dp else 12.dp,
-                    vertical = padV,
-                ),
-        ) {
-            when {
-                state.needsLogin -> SignInPrompt(tiny)
-                !state.hasData -> Loading()
-                else -> {
-                    val meters = state.meters(config.metrics)
-                    when (config.style) {
-                        WidgetStyle.BARS -> BarsStyle(meters, w, h, state.updatedAt)
-                        WidgetStyle.COLUMNS -> ColumnsStyle(meters, w, h)
-                        WidgetStyle.RINGS -> RingsStyle(meters, w, h)
-                        WidgetStyle.NUMBERS -> NumbersStyle(meters, w, h)
-                    }
+        when {
+            state.needsLogin -> SignInPrompt(tiny)
+            !state.hasData -> Loading()
+            else -> {
+                val meters = state.meters(config.metrics)
+                when (config.style) {
+                    WidgetStyle.BARS -> BarsStyle(meters, w, h, state.updatedAt)
+                    WidgetStyle.COLUMNS -> ColumnsStyle(meters, w, h)
+                    WidgetStyle.RINGS -> RingsStyle(meters, w, h)
+                    WidgetStyle.NUMBERS -> NumbersStyle(meters, w, h)
                 }
             }
-            if (state.hasData && state.stale) StaleDot()
         }
-        if (config.agentLight && state.agentLight != AgentLight.NONE) {
-            AgentLightDot(state.agentLight, gutter = padV)
-        }
+        if (state.hasData && state.stale) StaleDot()
     }
 }
 
@@ -361,30 +349,6 @@ private fun StaleDot() {
             provider = ImageProvider(R.drawable.stale_dot),
             contentDescription = "Out of date",
             modifier = GlanceModifier.size(8.dp),
-        )
-    }
-}
-
-/**
- * Claude Code status light, centered in the top padding: it never covers content, and the
- * rounded corners can't clip it. Ringed, so it doesn't read as the amber stale dot.
- */
-@Composable
-private fun AgentLightDot(light: AgentLight, gutter: Dp) {
-    val dot = when (light) {
-        AgentLight.WORKING -> R.drawable.agent_dot_working
-        AgentLight.WAITING -> R.drawable.agent_dot_waiting
-        AgentLight.READY -> R.drawable.agent_dot_ready
-        AgentLight.NONE -> return
-    }
-    Box(
-        modifier = GlanceModifier.fillMaxSize().padding(top = 1.dp),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Image(
-            provider = ImageProvider(dot),
-            contentDescription = "Claude Code: ${light.label}",
-            modifier = GlanceModifier.size(gutter - 2.dp),
         )
     }
 }

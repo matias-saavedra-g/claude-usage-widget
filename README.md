@@ -21,7 +21,6 @@ Maintained by [Matías Saavedra](https://github.com/matias-saavedra-g). Forked f
 - Material 3 design that follows the system theme: light or dark, and wallpaper colors (Material You) on Android 12 or newer, in both the app and the widget.
 - Usage tracker in the app: charts of the current 5-hour and weekly windows, every 5-hour session of the last 7 days, and peak usage per week. A forecast says whether you run out before the reset at your current pace, or that you are OK.
 - Four widget styles (bars, columns, rings, numbers) that adapt from 1×1 to 5×3. Each widget can show both limits or just one, on a solid, translucent or transparent background.
-- Claude Code status: an optional light on the widget (red while Claude Code is working, yellow when it needs your input, green when it is ready) for sessions on all your computers and in Termux, with notifications. No server of your own: hooks push through UnifiedPush (ntfy).
 - A four-point orange star replaces the lobster icon (source: `docs/logo.svg`).
 
 ## Requirements
@@ -71,53 +70,6 @@ Long-press a widget and open its settings to choose, for that widget only:
 
 The settings screen has a live preview at several sizes. Every style follows the system light or dark theme and, on Android 12 or newer, the wallpaper colors and the launcher's corner radius. A limit at 90% or more turns red. Widgets placed before version 1.5 keep the bars style until you change it.
 
-## Claude Code status light and notifications
-
-Claude Code [hooks](https://code.claude.com/docs/en/hooks) on each of your computers (and in Termux on your phone) report every session to the app. The widget shows one light for all of them:
-
-| Light | Meaning |
-| --- | --- |
-| Red | Claude is working |
-| Yellow | Claude needs your input: a permission prompt, a question, or a plan to review. Wins over red. |
-| Green | Claude finished and is ready for your next prompt |
-| None | No open sessions |
-
-The app can also notify you when Claude needs input (heads-up) and when it finishes a turn that took 20 seconds or more. Each kind has its own notification channel and switch.
-
-### Setup
-
-1. Install [ntfy](https://ntfy.sh) on the phone ([Google Play](https://play.google.com/store/apps/details?id=io.heckel.ntfy) or [F-Droid](https://f-droid.org/packages/io.heckel.ntfy/)). It acts as the UnifiedPush distributor: it keeps the one push connection and wakes this app for each message. Any other UnifiedPush distributor that accepts plain (unencrypted) messages works too.
-2. In this app, under **Claude Code status**, tap **Connect**, then **Send test**. A notification should appear.
-3. On each computer, install the plugin in Claude Code:
-   ```
-   /plugin marketplace add matias-saavedra-g/claude-usage-widget
-   /plugin install claude-widget-status@claude-usage-widget
-   ```
-4. Give each computer the push URL from the app (**Copy URL** or **Share**). Either put it in `~/.claude/claude-widget-url` (one line), or set `CLAUDE_WIDGET_URL` in the `env` block of `~/.claude/settings.json`:
-   ```json
-   { "env": { "CLAUDE_WIDGET_URL": "https://ntfy.sh/upXXXXXXXXXXXX?up=1" } }
-   ```
-5. Long-press the widget, open its settings and turn on **Status light**.
-
-The hook script needs `bash` and `curl`. Claude Code runs hooks in Git Bash on Windows, so it works there, and in Termux, Linux and macOS. Optional settings, as environment variables:
-
-| Variable | Effect |
-| --- | --- |
-| `CLAUDE_WIDGET_HOST` | Name shown for this device (default: hostname; `termux` in Termux) |
-| `CLAUDE_WIDGET_NOTIFY=0` | Update the light only, never notify. Useful in Termux on the phone itself. |
-| `CLAUDE_WIDGET_PROJECT=0` | Don't send the project folder name |
-| `CLAUDE_WIDGET_TOKEN` | Bearer token for a self-hosted ntfy server that requires auth |
-
-### How it works
-
-Hook events map to states: `UserPromptSubmit` → working; `PermissionRequest`, a `Notification` such as `permission_prompt`, or `PreToolUse` of `AskUserQuestion` / `ExitPlanMode` → needs input; the next `PostToolUse` after that → working again; `Stop` → ready; `SessionEnd` → the session is removed. `idle_prompt` turns the light green about a minute after an interrupted turn, where `Stop` doesn't run. The script remembers the last state per session and only sends changes, in the background, so it adds no noticeable delay to Claude Code.
-
-Each message is a small JSON object posted to the UnifiedPush URL: session ID, device name, project folder name, state, Claude's short notification text (such as "Permission to use Bash") and a timestamp. Prompts, tool input and file contents are never sent. The app keeps sessions in memory for 12 hours after their last message.
-
-Why UnifiedPush and not a direct connection: the computers can't reach the phone reliably on a LAN (changing IPs, Android stops background servers) or over WireGuard (the tunnel has to stay up, and the phone still needs a listener running). A push service fixes both: computers only make an outgoing HTTPS request, from anywhere, and Android delivers the message even when the app is asleep. UnifiedPush gives that without Firebase or a backend of our own.
-
-The push URL works like a password for pushing to the light: anyone who has it can change the light or send you a notification. Messages through the public ntfy.sh server are not end-to-end encrypted, and ntfy.sh limits how many messages a client can send per day. To keep everything on your own network, [self-host ntfy](https://docs.ntfy.sh/install/) (it can be reachable only over your VPN, as long as both the phone and the computers can reach it), set it as the default server in the ntfy app, and connect again. For a server with access control, allow anonymous writes to `up*` topics or set `CLAUDE_WIDGET_TOKEN`.
-
 ## How it works
 
 The app calls `claude.ai/api/organizations/{orgId}/usage`, the same undocumented endpoint the claude.ai usage page uses, with your `sessionKey` cookie. It finds your organization ID on its own. When Cloudflare blocks a request, the app loads claude.ai in a hidden WebView to get a new `cf_clearance` cookie and retries. A background job refreshes every 15 minutes. After each fetch the app sets an alarm for the 5-hour reset time and posts a notification when it fires. If the alarm was lost, for example after a reboot, the next refresh sends the notification instead.
@@ -155,5 +107,3 @@ Requires JDK 17 and the Android SDK with platform 36.
 | `widget/` | Widget layouts and styles (`WidgetStyles.kt`), size classes (`UsageGlanceUi.kt`), per-widget settings and the settings screen (`WidgetConfig*.kt`) |
 | `work/` | Background refresh |
 | `notify/` | 5-hour reset alarm and notification |
-| `agent/` | Claude Code status: UnifiedPush receiver, sessions and light, notifications |
-| `claude-code-plugin/` | Claude Code plugin with the hooks that report status (`.claude-plugin/marketplace.json` lists it) |

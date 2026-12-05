@@ -10,8 +10,6 @@
     <!-- Needed on Android 11+ to find the Claude app's launch intent (triple tap). -->
     <queries>
         <package android:name="com.anthropic.claude" />
-        <!-- ntfy, the suggested UnifiedPush distributor: to tell whether it is installed. -->
-        <package android:name="io.heckel.ntfy" />
     </queries>
 
     <application
@@ -70,15 +68,6 @@
         <receiver
             android:name=".notify.ResetAlarmReceiver"
             android:exported="false" />
-
-        <!-- Claude Code status pushes from hooks, delivered by a UnifiedPush distributor (ntfy). -->
-        <service
-            android:name=".agent.AgentPushService"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
-            </intent-filter>
-        </service>
 
     </application>
 </manifest>

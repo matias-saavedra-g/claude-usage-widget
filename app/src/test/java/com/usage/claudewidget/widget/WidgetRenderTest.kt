@@ -16,7 +16,6 @@ import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
 import androidx.test.core.app.ApplicationProvider
-import com.usage.claudewidget.agent.AgentLight
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -106,23 +105,6 @@ class WidgetRenderTest {
                 add("100% nums" to render(sample.copy(fiveHourPct = 100, sevenDayPct = 100), WidgetConfig(WidgetStyle.NUMBERS), DpSize(130.dp, 117.dp), problems, "$theme/edge nums"))
             }
             sheet(extra, "extras-$theme")
-
-            // Claude Code status light, alone and next to the stale dot, on every style.
-            val lights = buildList {
-                for (light in AgentLight.entries.filter { it != AgentLight.NONE }) {
-                    add("${light.name.lowercase()} bars" to render(sample.copy(agentLight = light), WidgetConfig(agentLight = true), DpSize(130.dp, 117.dp), problems, "$theme/light/$light"))
-                }
-                for (style in WidgetStyle.entries) {
-                    for ((label, size) in listOf("1x1" to DpSize(57.dp, 51.dp), "2x1" to DpSize(130.dp, 102.dp), "4x2" to DpSize(276.dp, 220.dp))) {
-                        add("${style.name.lowercase()} $label" to render(sample.copy(agentLight = AgentLight.WAITING), WidgetConfig(style, agentLight = true), size, problems, "$theme/light/$style/$label"))
-                    }
-                }
-                add("stale + light" to render(sample.copy(stale = true, agentLight = AgentLight.WORKING), WidgetConfig(agentLight = true), DpSize(130.dp, 117.dp), problems, "$theme/light/stale"))
-                add("light, transparent" to render(sample.copy(agentLight = AgentLight.READY), WidgetConfig(agentLight = true, background = WidgetBackground.NONE), DpSize(130.dp, 117.dp), problems, "$theme/light/none"))
-                add("light off" to render(sample.copy(agentLight = AgentLight.WORKING), WidgetConfig(agentLight = false), DpSize(130.dp, 117.dp), problems, "$theme/light/off"))
-                add("sign in + light" to render(sample.copy(needsLogin = true, agentLight = AgentLight.WAITING), WidgetConfig(agentLight = true), DpSize(130.dp, 117.dp), problems, "$theme/light/signin"))
-            }
-            sheet(lights, "agent-light-$theme")
         }
         assertTrue("Clipped text:\n" + problems.joinToString("\n"), problems.isEmpty())
     }

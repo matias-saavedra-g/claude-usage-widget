@@ -25,8 +25,8 @@ android {
         applicationId = "com.usage.claudewidget"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.6.0"
+        versionCode = 9
+        versionName = "1.5.0"
     }
 
     signingConfigs {
@@ -95,14 +95,6 @@ dependencies {
 
     // Networking
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-
-    // Claude Code status pushes (UnifiedPush; ntfy or another distributor delivers them)
-    // It depends on the plain-Java tink, which clashes with tink-android from security-crypto:
-    // keep only tink-android, at the version the connector expects.
-    implementation("org.unifiedpush.android:connector:3.3.6") {
-        exclude(group = "com.google.crypto.tink", module = "tink")
-    }
-    implementation("com.google.crypto.tink:tink-android:1.24.0")
 
     // Encrypted storage
     implementation("androidx.security:security-crypto:1.1.0-alpha06")

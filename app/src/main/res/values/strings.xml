@@ -7,6 +7,4 @@
     <string name="reset_channel">Usage resets</string>
     <string name="reset_title">Claude limit reset</string>
     <string name="reset_text">Your 5-hour usage window has reset.</string>
-    <string name="agent_channel_input">Claude Code needs input</string>
-    <string name="agent_channel_done">Claude Code finished</string>
 </resources>

@@ -10,7 +10,7 @@ Android home-screen widget (Jetpack Glance) and companion app for Claude Pro/Max
 
 Maven Central (`repo.maven.apache.org`) often answers **HTTP 429 Too Many Requests** to cloud session containers. That breaks Gradle dependency resolution, and Robolectric's own download of `android-all-instrumented` jars.
 
-Use Google's public mirror of Maven Central, `https://maven-central.storage-download.googleapis.com/maven2/`. Configure it with a **user-level Gradle init script**, outside the repository, so the committed build and CI stay unchanged (GitHub Actions is not rate limited):
+Use Google's public mirror of Maven Central, `https://maven-central.storage-download.googleapis.com/maven2/`. Configure it with a **user-level Gradle init script**, outside the repository, so the committed build and CI stay unchanged. GitHub Actions is usually not rate limited, but it can be: Build APK run 47492771518 (2026-12-05) failed on Maven Central 429s, so rerun a failed workflow before suspecting the code. After a push that should release, watch the run to the end (`gh run watch <id> --exit-status`).
 
 ```bash
 mkdir -p ~/.gradle/init.d

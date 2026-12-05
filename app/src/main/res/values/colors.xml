@@ -4,9 +4,4 @@
     <!-- Base of the translucent widget background. Matches Glance's widgetBackground
          fallback below Android 12; values-v31 switches to wallpaper (dynamic) colors. -->
     <color name="widget_bg_base">#FFE0F3FF</color>
-    <!-- Claude Code status light: red working, yellow needs input, green ready. -->
-    <color name="agent_working">#FFE53935</color>
-    <color name="agent_waiting">#FFFFB300</color>
-    <color name="agent_ready">#FF2E9E44</color>
-    <color name="agent_ring">#FFFFFFFF</color>
 </resources>

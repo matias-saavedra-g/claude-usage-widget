@@ -2,9 +2,4 @@
 <resources>
     <color name="stale">#FFFFC233</color>
     <color name="widget_bg_base">#FF20333D</color>
-    <!-- Claude Code status light: red working, yellow needs input, green ready. -->
-    <color name="agent_working">#FFFF6E66</color>
-    <color name="agent_waiting">#FFFFD54F</color>
-    <color name="agent_ready">#FF5BD27A</color>
-    <color name="agent_ring">#FF1B1B1F</color>
 </resources>
