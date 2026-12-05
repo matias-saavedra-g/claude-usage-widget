@@ -29,6 +29,8 @@ data class WidgetConfig(
     val style: WidgetStyle = WidgetStyle.BARS,
     val metrics: WidgetMetrics = WidgetMetrics.BOTH,
     val background: WidgetBackground = WidgetBackground.SOLID,
+    /** Claude Code status light (red working, yellow needs input, green ready); opt-in. */
+    val agentLight: Boolean = false,
 ) {
     companion object {
         val DEFAULT = WidgetConfig()
@@ -46,6 +48,7 @@ class WidgetConfigStore private constructor(private val prefs: SharedPreferences
         style = enumOr(prefs.getString(key(appWidgetId, "style"), null), WidgetConfig.DEFAULT.style),
         metrics = enumOr(prefs.getString(key(appWidgetId, "metrics"), null), WidgetConfig.DEFAULT.metrics),
         background = enumOr(prefs.getString(key(appWidgetId, "bg"), null), WidgetConfig.DEFAULT.background),
+        agentLight = prefs.getBoolean(key(appWidgetId, "agent"), WidgetConfig.DEFAULT.agentLight),
     )
 
     fun set(appWidgetId: Int, config: WidgetConfig) {
@@ -53,13 +56,14 @@ class WidgetConfigStore private constructor(private val prefs: SharedPreferences
             .putString(key(appWidgetId, "style"), config.style.name)
             .putString(key(appWidgetId, "metrics"), config.metrics.name)
             .putString(key(appWidgetId, "bg"), config.background.name)
+            .putBoolean(key(appWidgetId, "agent"), config.agentLight)
             .apply()
     }
 
     fun remove(appWidgetIds: IntArray) {
         val e = prefs.edit()
         for (id in appWidgetIds) {
-            e.remove(key(id, "style")).remove(key(id, "metrics")).remove(key(id, "bg"))
+            e.remove(key(id, "style")).remove(key(id, "metrics")).remove(key(id, "bg")).remove(key(id, "agent"))
         }
         e.apply()
     }

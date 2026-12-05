@@ -237,6 +237,8 @@ private fun SetupScreen() {
 
             WidgetSection()
 
+            AgentSection()
+
             RetentionSection(storage)
 
             Section(
@@ -503,7 +505,7 @@ private fun UsageMeter(label: String, pct: Int, resets: String) {
 }
 
 @Composable
-private fun Section(title: String, body: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(title: String, body: String, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),

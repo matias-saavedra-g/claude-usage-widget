@@ -1,0 +1,14 @@
+{
+  "name": "claude-usage-widget",
+  "owner": {
+    "name": "Matías Saavedra",
+    "url": "https://github.com/matias-saavedra-g"
+  },
+  "plugins": [
+    {
+      "name": "claude-widget-status",
+      "source": "./claude-code-plugin",
+      "description": "Claude Code status light and notifications for the Claude Usage Android widget."
+    }
+  ]
+}

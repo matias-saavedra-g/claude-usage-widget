@@ -9,6 +9,7 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
+import com.usage.claudewidget.agent.AgentStore
 import com.usage.claudewidget.data.AuthState
 import com.usage.claudewidget.data.Storage
 import java.util.Date
@@ -44,6 +45,7 @@ class UsageWidget : GlanceAppWidget() {
                 sevenDayResets = TimeFmt.resetsIn(s.sevenDayReset, now),
                 stale = TimeFmt.isStale(s.fetchedAt, now),
                 updatedAt = if (s.fetchedAt > 0L) DateFormat.getTimeFormat(context).format(Date(s.fetchedAt)) else "",
+                agentLight = AgentStore.get(context).light(now),
             )
         }
     }

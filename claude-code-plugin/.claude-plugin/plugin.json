@@ -1,0 +1,10 @@
+{
+  "name": "claude-widget-status",
+  "version": "1.0.0",
+  "description": "Status light and notifications for Claude Code on the Claude Usage Android widget: red while working, yellow when Claude needs input, green when it is ready.",
+  "author": {
+    "name": "Matías Saavedra",
+    "url": "https://github.com/matias-saavedra-g"
+  },
+  "homepage": "https://github.com/matias-saavedra-g/claude-usage-widget"
+}

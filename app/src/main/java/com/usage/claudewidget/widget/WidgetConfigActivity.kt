@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -38,6 +39,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -60,6 +62,7 @@ import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceRemoteViews
 import androidx.lifecycle.lifecycleScope
+import com.usage.claudewidget.agent.AgentLight
 import com.usage.claudewidget.ui.AppTheme
 import kotlinx.coroutines.launch
 
@@ -236,6 +239,28 @@ private fun ConfigScreen(
                 }
             }
 
+            OptionCard("Claude Code status") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = config.agentLight,
+                            onValueChange = { update(config.copy(agentLight = it)) },
+                            role = Role.Switch,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Status light", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Switch(checked = config.agentLight, onCheckedChange = null)
+                }
+                Text(
+                    "A dot in the corner: red while Claude Code is working, yellow when it needs your " +
+                        "input, green when it is ready. Connect your computers in the app first.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             Text(
                 "Change this later by long-pressing the widget and choosing its settings. Resize the widget to see more or less detail.",
                 style = MaterialTheme.typography.bodySmall,
@@ -267,8 +292,12 @@ private fun WidgetPreview(config: WidgetConfig, size: DpSize) {
             val state = runCatching { UsageWidget.readState(context) }.getOrNull()
                 ?.takeIf { it.hasData && !it.needsLogin }
                 ?: SAMPLE_STATE
+            // Show the light in the preview even before any session has reported.
+            val shown = if (config.agentLight && state.agentLight == AgentLight.NONE) {
+                state.copy(agentLight = AgentLight.WORKING)
+            } else state
             GlanceRemoteViews().compose(context, size) {
-                GlanceTheme { UsageWidgetContent(state, config) }
+                GlanceTheme { UsageWidgetContent(shown, config) }
             }.remoteViews
         }.onFailure { android.util.Log.w("WidgetConfig", "Preview failed", it) }.getOrNull()
     }
