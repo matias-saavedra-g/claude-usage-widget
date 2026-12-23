@@ -27,7 +27,9 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
@@ -51,6 +53,12 @@ data class WidgetState(
     val stale: Boolean,
     /** Local time of the last successful fetch, e.g. "14:05", or "" if unknown. */
     val updatedAt: String = "",
+    /** Fraction of each window that has passed, or null without an active window. */
+    val fiveHourElapsed: Float? = null,
+    val sevenDayElapsed: Float? = null,
+    /** Usage since each window opened; only filled for [WidgetStyle.TREND]. */
+    val fiveHourTrend: List<TrendPoint> = emptyList(),
+    val sevenDayTrend: List<TrendPoint> = emptyList(),
 )
 
 /** One usage limit as the layouts draw it. */
@@ -62,12 +70,15 @@ internal data class Meter(
     val pct: Int,
     /** "3h 12m"; see [TimeFmt.resetsIn]. */
     val resets: String,
+    /** Fraction of the window passed, to mark on the gauge; null when the marker is off. */
+    val elapsed: Float? = null,
+    val trend: List<TrendPoint> = emptyList(),
 )
 
-internal fun WidgetState.meters(metrics: WidgetMetrics): List<Meter> {
-    val five = Meter("5H", "5-hour", fiveHourPct, fiveHourResets)
-    val week = Meter("1W", "Weekly", sevenDayPct, sevenDayResets)
-    return when (metrics) {
+internal fun WidgetState.meters(config: WidgetConfig): List<Meter> {
+    val five = Meter("5H", "5-hour", fiveHourPct, fiveHourResets, fiveHourElapsed.takeIf { config.pace }, fiveHourTrend)
+    val week = Meter("1W", "Weekly", sevenDayPct, sevenDayResets, sevenDayElapsed.takeIf { config.pace }, sevenDayTrend)
+    return when (config.metrics) {
         WidgetMetrics.BOTH -> listOf(five, week)
         WidgetMetrics.FIVE_HOUR -> listOf(five)
         WidgetMetrics.WEEKLY -> listOf(week)
@@ -141,12 +152,15 @@ fun UsageWidgetContent(state: WidgetState, config: WidgetConfig = WidgetConfig.D
             state.needsLogin -> SignInPrompt(tiny)
             !state.hasData -> Loading()
             else -> {
-                val meters = state.meters(config.metrics)
+                // At 1x1 in landscape the gauges are too small for the marker to be readable.
+                val room = !(w == WidthClass.NARROW && h == HeightClass.LOW)
+                val meters = state.meters(config.copy(pace = config.pace && room))
                 when (config.style) {
                     WidgetStyle.BARS -> BarsStyle(meters, w, h, state.updatedAt)
                     WidgetStyle.COLUMNS -> ColumnsStyle(meters, w, h)
                     WidgetStyle.RINGS -> RingsStyle(meters, w, h)
                     WidgetStyle.NUMBERS -> NumbersStyle(meters, w, h)
+                    WidgetStyle.TREND -> TrendStyle(meters, w, h)
                 }
             }
         }
@@ -240,9 +254,59 @@ internal fun Header(w: WidthClass) {
     }
 }
 
-/** Horizontal bar. Pass a width or weight in [modifier]. */
+/*
+ * Pace marker: a tick across the gauge at the share of the window that has passed, like the
+ * comparative marker of a bullet graph. Usage short of the tick is under an even pace. The tick
+ * sticks out of the bar and has an outline in the background color, so it shows on both the
+ * filled and the empty part in every theme.
+ */
+private val TICK = 2.dp
+private val TICK_OUTLINE = 1.5.dp
+internal val TICK_OVERHANG = 2.dp
+
+private fun Meter.paceDescription() = elapsed?.let { "${(it * 100).toInt()}% of the $long window has passed" }
+
 @Composable
-internal fun HBar(pct: Int, thickness: Dp, modifier: GlanceModifier) {
+private fun PaceLayers(outline: android.graphics.Bitmap, tick: android.graphics.Bitmap, description: String?, scale: ContentScale) {
+    Image(
+        provider = ImageProvider(outline),
+        contentDescription = null,
+        modifier = GlanceModifier.fillMaxSize(),
+        contentScale = scale,
+        colorFilter = ColorFilter.tint(GlanceTheme.colors.widgetBackground),
+    )
+    Image(
+        provider = ImageProvider(tick),
+        contentDescription = description,
+        modifier = GlanceModifier.fillMaxSize(),
+        contentScale = scale,
+        colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface),
+    )
+}
+
+/**
+ * Horizontal bar. Pass a width or weight in [modifier]. [length] is the bar's approximate width,
+ * which sets how wide the pace marker is drawn.
+ */
+@Composable
+internal fun HBar(m: Meter, thickness: Dp, length: Dp, modifier: GlanceModifier) {
+    if (m.elapsed == null) {
+        HBarFill(m.pct, thickness, modifier)
+        return
+    }
+    Box(modifier.height(thickness + TICK_OVERHANG * 2), contentAlignment = Alignment.Center) {
+        HBarFill(m.pct, thickness, GlanceModifier.fillMaxWidth())
+        PaceLayers(
+            WidgetBitmaps.barTick(m.elapsed, (TICK + TICK_OUTLINE * 2) / length, vertical = false),
+            WidgetBitmaps.barTick(m.elapsed, TICK / length, vertical = false),
+            m.paceDescription(),
+            ContentScale.FillBounds,
+        )
+    }
+}
+
+@Composable
+private fun HBarFill(pct: Int, thickness: Dp, modifier: GlanceModifier) {
     LinearProgressIndicator(
         progress = pct.coerceIn(0, 100) / 100f,
         modifier = modifier.height(thickness).cornerRadius(thickness / 2),
@@ -251,9 +315,29 @@ internal fun HBar(pct: Int, thickness: Dp, modifier: GlanceModifier) {
     )
 }
 
-/** Vertical bar filling from the bottom. Pass a width and a height or weight in [modifier]. */
+/**
+ * Vertical bar filling from the bottom. Pass a height or weight in [modifier]. [length] is the
+ * bar's approximate height; see [HBar].
+ */
 @Composable
-internal fun VBar(pct: Int, thickness: Dp, modifier: GlanceModifier) {
+internal fun VBar(m: Meter, thickness: Dp, length: Dp, modifier: GlanceModifier) {
+    if (m.elapsed == null) {
+        VBarFill(m.pct, thickness, modifier)
+        return
+    }
+    Box(modifier.width(thickness + TICK_OVERHANG * 2), contentAlignment = Alignment.Center) {
+        VBarFill(m.pct, thickness, GlanceModifier.fillMaxHeight())
+        PaceLayers(
+            WidgetBitmaps.barTick(m.elapsed, (TICK + TICK_OUTLINE * 2) / length, vertical = true),
+            WidgetBitmaps.barTick(m.elapsed, TICK / length, vertical = true),
+            m.paceDescription(),
+            ContentScale.FillBounds,
+        )
+    }
+}
+
+@Composable
+private fun VBarFill(pct: Int, thickness: Dp, modifier: GlanceModifier) {
     Box(
         modifier = modifier
             .width(thickness)
@@ -276,13 +360,21 @@ internal fun VBar(pct: Int, thickness: Dp, modifier: GlanceModifier) {
  */
 @Composable
 internal fun Ring(
-    pct: Int,
+    m: Meter,
     modifier: GlanceModifier,
     center: (@Composable () -> Unit)? = null,
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         RingLayer(WidgetBitmaps.ringTrack(), GlanceTheme.colors.secondaryContainer)
-        RingLayer(WidgetBitmaps.ring(pct), usageColor(pct))
+        RingLayer(WidgetBitmaps.ring(m.pct), usageColor(m.pct))
+        if (m.elapsed != null) {
+            PaceLayers(
+                WidgetBitmaps.ringTick(m.elapsed, 0.065f),
+                WidgetBitmaps.ringTick(m.elapsed, 0.028f),
+                m.paceDescription(),
+                ContentScale.Fit,
+            )
+        }
         center?.invoke()
     }
 }
@@ -294,6 +386,32 @@ internal fun RingLayer(bitmap: android.graphics.Bitmap, color: ColorProvider) {
         contentDescription = null,
         modifier = GlanceModifier.fillMaxSize(),
         contentScale = ContentScale.Fit,
+        colorFilter = ColorFilter.tint(color),
+    )
+}
+
+/**
+ * Usage over the current window. The frame is the scale: left to right is the whole window,
+ * bottom to top is 0 to 100%, so the empty part on the right is the time left. With the pace
+ * marker on, the dashed diagonal is an even pace that reaches 100% exactly at the reset.
+ */
+@Composable
+internal fun TrendChart(m: Meter, shape: ChartShape, modifier: GlanceModifier) {
+    Box(modifier.background(GlanceTheme.colors.secondaryContainer).cornerRadius(6.dp)) {
+        ChartLayer(WidgetBitmaps.trend(m.trend, shape), usageColor(m.pct), "${m.long} usage over the current window")
+        if (m.elapsed != null) {
+            ChartLayer(WidgetBitmaps.paceLine(shape), GlanceTheme.colors.onSurfaceVariant, m.paceDescription())
+        }
+    }
+}
+
+@Composable
+private fun ChartLayer(bitmap: android.graphics.Bitmap, color: ColorProvider, description: String?) {
+    Image(
+        provider = ImageProvider(bitmap),
+        contentDescription = description,
+        modifier = GlanceModifier.fillMaxSize(),
+        contentScale = ContentScale.FillBounds,
         colorFilter = ColorFilter.tint(color),
     )
 }

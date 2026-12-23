@@ -123,7 +123,7 @@ private fun BarCompact(
             }
         }
         Spacer(GlanceModifier.height(2.dp))
-        HBar(m.pct, bar, GlanceModifier.fillMaxWidth())
+        HBar(m, bar, 44.dp, GlanceModifier.fillMaxWidth())
         if (resets != null) {
             Spacer(GlanceModifier.height(2.dp))
             Caption(resets, 10.sp)
@@ -141,7 +141,7 @@ private fun BarInline(m: Meter, showResets: Boolean, big: Boolean, low: Boolean)
     }
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Caption(m.short, text, GlanceModifier.width(26.dp), bold = true)
-        HBar(m.pct, if (big) 8.dp else if (low) 5.dp else 6.dp, GlanceModifier.defaultWeight())
+        HBar(m, if (big) 8.dp else if (low) 5.dp else 6.dp, if (showResets) 130.dp else 44.dp, GlanceModifier.defaultWeight())
         PctText(m.pct, pct, GlanceModifier.width(if (big && !low && showResets) 58.dp else 48.dp), align = TextAlign.End)
         if (showResets) Caption(m.resets, text, GlanceModifier.width(58.dp), align = TextAlign.End)
     }
@@ -161,7 +161,7 @@ private fun BarRow(m: Meter, w: WidthClass, h: HeightClass) {
             Caption(if (w == WidthClass.WIDE) "resets in ${m.resets}" else m.resets, 12.sp)
         }
         Spacer(GlanceModifier.height(if (tall) 6.dp else 4.dp))
-        HBar(m.pct, if (tall) 10.dp else 6.dp, GlanceModifier.fillMaxWidth())
+        HBar(m, if (tall) 10.dp else 6.dp, if (w == WidthClass.WIDE) 230.dp else 106.dp, GlanceModifier.fillMaxWidth())
     }
 }
 
@@ -176,7 +176,7 @@ private fun BarHero(m: Meter, w: WidthClass, h: HeightClass) {
             PctText(m.pct, if (tall) 32.sp else 22.sp)
         }
         Spacer(GlanceModifier.height(4.dp))
-        HBar(m.pct, if (tall) 12.dp else 8.dp, GlanceModifier.fillMaxWidth())
+        HBar(m, if (tall) 12.dp else 8.dp, if (w == WidthClass.WIDE) 230.dp else 106.dp, GlanceModifier.fillMaxWidth())
         Spacer(GlanceModifier.height(4.dp))
         Caption(if (w == WidthClass.NARROW) m.resets else "resets in ${m.resets}", 12.sp)
     }
@@ -196,7 +196,7 @@ internal fun ColumnsStyle(meters: List<Meter>, w: WidthClass, h: HeightClass) {
                         GlanceModifier.defaultWeight().fillMaxHeight(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        VBar(m.pct, 10.dp, GlanceModifier.defaultWeight())
+                        VBar(m, 10.dp, if (h == HeightClass.LOW) 16.dp else 60.dp, GlanceModifier.defaultWeight())
                         PctText(m.pct, 9.sp, align = TextAlign.Center)
                         Caption(m.short, 8.sp, bold = true, align = TextAlign.Center)
                     }
@@ -218,7 +218,7 @@ internal fun ColumnsStyle(meters: List<Meter>, w: WidthClass, h: HeightClass) {
                 val m = meters[0]
                 PctText(m.pct, 14.sp, align = TextAlign.Center)
                 Spacer(GlanceModifier.height(4.dp))
-                VBar(m.pct, 20.dp, GlanceModifier.defaultWeight())
+                VBar(m, 20.dp, if (h == HeightClass.TALL) 140.dp else 60.dp, GlanceModifier.defaultWeight())
                 Spacer(GlanceModifier.height(4.dp))
                 Caption(m.short, 11.sp, bold = true, align = TextAlign.Center)
                 if (h == HeightClass.TALL) Caption(m.resets, 10.sp, align = TextAlign.Center)
@@ -259,8 +259,10 @@ private fun ColumnBeside(m: Meter, w: WidthClass, h: HeightClass, single: Boolea
     }
     val caption = if (low || narrow) 10.sp else 12.sp
     Row(modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-        VBar(m.pct, bar, GlanceModifier.fillMaxHeight())
-        Spacer(GlanceModifier.width(if (narrow) 4.dp else 8.dp))
+        VBar(m, bar, if (low) 36.dp else if (h == HeightClass.TALL) 180.dp else 86.dp, GlanceModifier.fillMaxHeight())
+        // The pace marker's overhang already takes 4 dp, so the text keeps the same room.
+        val gap = if (narrow) 4.dp else 8.dp
+        Spacer(GlanceModifier.width(if (m.elapsed != null) gap - TICK_OVERHANG * 2 else gap))
         Column {
             PctText(m.pct, pct)
             when {
@@ -286,7 +288,7 @@ private fun ColumnStanding(m: Meter, w: WidthClass, h: HeightClass, modifier: Gl
     Column(modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
         PctText(m.pct, pctSize, align = TextAlign.Center)
         Spacer(GlanceModifier.height(4.dp))
-        VBar(m.pct, bar, GlanceModifier.defaultWeight())
+        VBar(m, bar, if (tall) 110.dp else 50.dp, GlanceModifier.defaultWeight())
         Spacer(GlanceModifier.height(4.dp))
         Caption(m.short, 11.sp, bold = true, align = TextAlign.Center)
         if (tall && w != WidthClass.NARROW) Caption(m.resets, 11.sp, align = TextAlign.Center)
@@ -311,7 +313,7 @@ internal fun RingsStyle(meters: List<Meter>, w: WidthClass, h: HeightClass) {
                     if (i > 0) Spacer(GlanceModifier.width(8.dp))
                     if (w == WidthClass.WIDE) {
                         Row(GlanceModifier.defaultWeight().fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-                            Ring(m.pct, GlanceModifier.width(if (low) 44.dp else 72.dp).fillMaxHeight()) {
+                            Ring(m, GlanceModifier.width(if (low) 44.dp else 72.dp).fillMaxHeight()) {
                                 PctText(m.pct, if (low) 11.sp else 15.sp, align = TextAlign.Center)
                             }
                             Spacer(GlanceModifier.width(8.dp))
@@ -321,7 +323,7 @@ internal fun RingsStyle(meters: List<Meter>, w: WidthClass, h: HeightClass) {
                             }
                         }
                     } else {
-                        Ring(m.pct, GlanceModifier.defaultWeight().fillMaxHeight()) {
+                        Ring(m, GlanceModifier.defaultWeight().fillMaxHeight()) {
                             if (low) RingLabel(m, 11.sp, 8.sp) else RingLabel(m, 13.sp, 9.sp)
                         }
                     }
@@ -334,7 +336,7 @@ internal fun RingsStyle(meters: List<Meter>, w: WidthClass, h: HeightClass) {
                 val narrow = w == WidthClass.NARROW
                 meters.forEachIndexed { i, m ->
                     if (i > 0) Spacer(GlanceModifier.height(6.dp))
-                    Ring(m.pct, GlanceModifier.defaultWeight().fillMaxWidth()) {
+                    Ring(m, GlanceModifier.defaultWeight().fillMaxWidth()) {
                         if (narrow) RingLabel(m, 11.sp, 8.sp) else RingLabel(m, 18.sp, 11.sp)
                     }
                     if (!narrow) Caption(m.resets, 11.sp, align = TextAlign.Center)
@@ -352,7 +354,7 @@ internal fun RingsStyle(meters: List<Meter>, w: WidthClass, h: HeightClass) {
                 Row(GlanceModifier.defaultWeight().fillMaxWidth()) {
                     meters.forEachIndexed { i, m ->
                         if (i > 0) Spacer(GlanceModifier.width(8.dp))
-                        Ring(m.pct, GlanceModifier.defaultWeight().fillMaxHeight()) {
+                        Ring(m, GlanceModifier.defaultWeight().fillMaxHeight()) {
                             when {
                                 w == WidthClass.WIDE && tall -> RingLabel(m, 22.sp, 12.sp, m.resets)
                                 w == WidthClass.WIDE || tall -> RingLabel(m, 16.sp, 10.sp, m.resets)
@@ -407,7 +409,7 @@ private fun RingHero(m: Meter, w: WidthClass, h: HeightClass) {
                 HeightClass.SHORT -> 72.dp
                 else -> 86.dp
             }
-            Ring(m.pct, GlanceModifier.width(ringW).fillMaxHeight()) {
+            Ring(m, GlanceModifier.width(ringW).fillMaxHeight()) {
                 PctText(m.pct, if (h == HeightClass.LOW) 11.sp else 18.sp, align = TextAlign.Center)
             }
             Spacer(GlanceModifier.width(12.dp))
@@ -426,7 +428,7 @@ private fun RingHero(m: Meter, w: WidthClass, h: HeightClass) {
         else -> 18.sp to 11.sp
     }
     Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Ring(m.pct, GlanceModifier.defaultWeight().fillMaxWidth()) { RingLabel(m, pctSize, labelSize) }
+        Ring(m, GlanceModifier.defaultWeight().fillMaxWidth()) { RingLabel(m, pctSize, labelSize) }
         if (!h.oneRow) {
             Spacer(GlanceModifier.height(4.dp))
             Caption(if (w == WidthClass.NARROW) m.resets else "resets in ${m.resets}", 11.sp, align = TextAlign.Center)
@@ -534,4 +536,82 @@ private fun BigPct(pct: Int, size: TextUnit, align: TextAlign = TextAlign.Start)
             textAlign = align,
         ),
     )
+}
+
+// ---- Trend: usage graph of the current window ----------------------------------------------
+
+/*
+ * Line charts lose accuracy below a height of about 6.8 mm, or 43 dp (Heer, Kong & Agrawala,
+ * "Sizing the Horizon", CHI 2009), while squeezing them horizontally does no harm (Neshati et
+ * al., "G-Sparks", GI 2019). So each limit gets its own chart, side by side where height is
+ * scarce, and sizes that can't give a chart that height show the numbers instead.
+ */
+@Composable
+internal fun TrendStyle(meters: List<Meter>, w: WidthClass, h: HeightClass) {
+    val single = meters.size == 1
+    val narrow = w == WidthClass.NARROW
+    val tall = h == HeightClass.TALL
+    when {
+        h == HeightClass.LOW || (narrow && !single && !tall) -> NumbersStyle(meters, w, h)
+
+        // Charts stacked at full width.
+        tall || single ->
+            Column(GlanceModifier.fillMaxSize()) {
+                if (tall && !narrow) {
+                    Header(w)
+                    Spacer(GlanceModifier.height(8.dp))
+                }
+                meters.forEachIndexed { i, m ->
+                    if (i > 0) Spacer(GlanceModifier.height(8.dp))
+                    val shape = when {
+                        narrow -> ChartShape.COMPACT
+                        single && tall -> ChartShape.LARGE
+                        else -> ChartShape.WIDE
+                    }
+                    TrendCell(m, w, h, single, shape, GlanceModifier.defaultWeight().fillMaxWidth())
+                }
+            }
+
+        // One or two short rows: side by side.
+        else ->
+            Row(GlanceModifier.fillMaxSize()) {
+                meters.forEachIndexed { i, m ->
+                    if (i > 0) Spacer(GlanceModifier.width(if (w == WidthClass.WIDE) 12.dp else 8.dp))
+                    val shape = if (w == WidthClass.WIDE) ChartShape.WIDE else ChartShape.COMPACT
+                    TrendCell(m, w, h, false, shape, GlanceModifier.defaultWeight().fillMaxHeight())
+                }
+            }
+    }
+}
+
+/** "5H 42%    2h 13m" over a chart. Narrow cells move the reset time below, or drop it. */
+@Composable
+private fun TrendCell(m: Meter, w: WidthClass, h: HeightClass, single: Boolean, shape: ChartShape, modifier: GlanceModifier) {
+    val tall = h == HeightClass.TALL
+    val narrow = w == WidthClass.NARROW
+    // Side by side on a medium width, a cell is about as narrow as a one-cell widget.
+    val cramped = narrow || (w == WidthClass.MEDIUM && !tall && !single)
+    val halfWide = w == WidthClass.WIDE && !tall && !single
+    val pct = when {
+        cramped -> 11.sp
+        halfWide -> 13.sp
+        single && tall -> if (w == WidthClass.WIDE) 28.sp else 18.sp
+        single -> if (w == WidthClass.WIDE) 18.sp else 16.sp
+        else -> if (w == WidthClass.WIDE) 18.sp else 14.sp
+    }
+    Column(modifier) {
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Caption(m.short, if (cramped) 9.sp else if (halfWide) 11.sp else 12.sp, bold = true)
+            Spacer(GlanceModifier.width(if (cramped) 2.dp else 6.dp))
+            if (cramped) Spacer(GlanceModifier.defaultWeight())
+            PctText(m.pct, pct)
+            if (!cramped) {
+                Spacer(GlanceModifier.defaultWeight())
+                Caption(if (w == WidthClass.WIDE && !halfWide) "resets in ${m.resets}" else m.resets, if (halfWide) 10.sp else 12.sp)
+            }
+        }
+        Spacer(GlanceModifier.height(if (h.oneRow) 2.dp else 4.dp))
+        TrendChart(m, shape, GlanceModifier.defaultWeight().fillMaxWidth())
+        if (cramped && !h.oneRow) Caption(m.resets, 10.sp)
+    }
 }

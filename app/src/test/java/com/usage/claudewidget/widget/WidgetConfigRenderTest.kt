@@ -23,12 +23,13 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Opens the widget style screen for a placed widget, writes a screenshot to
+ * Opens the widget style screen for a placed widget, on a screen tall enough to show all of it,
+ * writes a screenshot to
  * app/build/widget-renders/, and checks that choices are saved per widget.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "w411dp-h1500dp-xxhdpi")
 class WidgetConfigRenderTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -48,7 +49,7 @@ class WidgetConfigRenderTest {
         for (night in listOf(false, true)) {
             RuntimeEnvironment.setQualifiers(if (night) "+night" else "+notnight")
             val id = placeWidget()
-            WidgetConfigStore.get(context).set(id, WidgetConfig(WidgetStyle.RINGS))
+            WidgetConfigStore.get(context).set(id, WidgetConfig(WidgetStyle.RINGS, pace = true))
             val intent = Intent(context, WidgetConfigActivity::class.java)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             val controller = Robolectric.buildActivity(WidgetConfigActivity::class.java, intent).setup()
@@ -85,8 +86,9 @@ class WidgetConfigRenderTest {
     fun configStoreDefaultsAndRemoval() {
         val store = WidgetConfigStore.get(context)
         assertEquals(WidgetConfig.DEFAULT, store.get(1234))
-        store.set(1234, WidgetConfig(WidgetStyle.NUMBERS, WidgetMetrics.WEEKLY, WidgetBackground.NONE))
-        assertEquals(WidgetConfig(WidgetStyle.NUMBERS, WidgetMetrics.WEEKLY, WidgetBackground.NONE), store.get(1234))
+        val config = WidgetConfig(WidgetStyle.TREND, WidgetMetrics.WEEKLY, WidgetBackground.NONE, pace = true)
+        store.set(1234, config)
+        assertEquals(config, store.get(1234))
         store.remove(intArrayOf(1234))
         assertEquals(WidgetConfig.DEFAULT, store.get(1234))
     }
