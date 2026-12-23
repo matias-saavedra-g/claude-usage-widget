@@ -270,7 +270,12 @@ private fun ColumnBeside(m: Meter, w: WidthClass, h: HeightClass, single: Boolea
                     Caption(m.long, 12.sp, bold = true)
                     Caption(if (w == WidthClass.WIDE) "resets in ${m.resets}" else m.resets, 12.sp)
                 }
-                w == WidthClass.WIDE -> Caption("${m.long} · ${m.resets}", caption)
+                w == WidthClass.WIDE && low -> Caption("${m.long} · ${m.resets}", caption)
+                // On two lines, so it also fits a three-cell widget.
+                w == WidthClass.WIDE -> {
+                    Caption(m.long, caption, bold = true)
+                    Caption(m.resets, caption)
+                }
                 else -> Caption(m.short, caption, bold = true)
             }
         }
@@ -313,12 +318,14 @@ internal fun RingsStyle(meters: List<Meter>, w: WidthClass, h: HeightClass) {
                     if (i > 0) Spacer(GlanceModifier.width(8.dp))
                     if (w == WidthClass.WIDE) {
                         Row(GlanceModifier.defaultWeight().fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-                            Ring(m, GlanceModifier.width(if (low) 44.dp else 72.dp).fillMaxHeight()) {
-                                PctText(m.pct, if (low) 11.sp else 15.sp, align = TextAlign.Center)
+                            // The ring takes what the text leaves: about 45 dp on three cells, 80 dp on four.
+                            val ring = if (low) GlanceModifier.width(44.dp) else GlanceModifier.defaultWeight()
+                            Ring(m, ring.fillMaxHeight()) {
+                                PctText(m.pct, if (low) 11.sp else 13.sp, align = TextAlign.Center)
                             }
-                            Spacer(GlanceModifier.width(8.dp))
+                            Spacer(GlanceModifier.width(if (low) 8.dp else 6.dp))
                             Column {
-                                Caption(m.long, 12.sp, bold = true)
+                                Caption(m.long, if (low) 12.sp else 11.sp, bold = true)
                                 Caption(m.resets, 11.sp)
                             }
                         }

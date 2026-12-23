@@ -50,6 +50,7 @@ class WidgetRenderTest {
         "1x1 land" to DpSize(57.dp, 51.dp),
         "1x1" to DpSize(57.dp, 102.dp),
         "2x1" to DpSize(130.dp, 102.dp),
+        "3x1" to DpSize(203.dp, 102.dp),
         "4x1" to DpSize(276.dp, 102.dp),
         "2x1 land" to DpSize(269.dp, 51.dp),
         "1x2" to DpSize(57.dp, 220.dp),
@@ -110,6 +111,7 @@ class WidgetRenderTest {
                 add("100% cols" to render(sample.copy(fiveHourPct = 100, sevenDayPct = 0), WidgetConfig(WidgetStyle.COLUMNS), DpSize(130.dp, 220.dp), problems, "$theme/edge cols"))
                 for (style in WidgetStyle.entries) {
                     add("100% 1x2 ${style.name.lowercase()}" to render(sample.copy(fiveHourPct = 100, sevenDayPct = 100), WidgetConfig(style), DpSize(57.dp, 220.dp), problems, "$theme/edge narrow $style"))
+                    add("100% 3x1 ${style.name.lowercase()}" to render(sample.copy(fiveHourPct = 100, sevenDayPct = 100, sevenDayResets = "6d 23h"), WidgetConfig(style, pace = true), DpSize(203.dp, 102.dp), problems, "$theme/edge 3x1 $style"))
                     add("100% 1x1 ${style.name.lowercase()}" to render(sample.copy(fiveHourPct = 100, sevenDayPct = 100), WidgetConfig(style), DpSize(57.dp, 51.dp), problems, "$theme/edge 1x1 $style"))
                 }
                 // Pace marker at both ends of the window, and on the other backgrounds.
@@ -118,7 +120,6 @@ class WidgetRenderTest {
                     add("pace ends ${style.name.lowercase()}" to render(ends, WidgetConfig(style, pace = true), DpSize(130.dp, 220.dp), problems, "$theme/pace ends $style"))
                     add("pace no bg ${style.name.lowercase()}" to render(sample, WidgetConfig(style, background = WidgetBackground.NONE, pace = true), DpSize(130.dp, 220.dp), problems, "$theme/pace no bg $style"))
                 }
-                add("trend 3x1" to render(sample, WidgetConfig(WidgetStyle.TREND, pace = true), DpSize(203.dp, 102.dp), problems, "$theme/trend 3x1"))
                 // Trend without history: only the current value, or no active window at all.
                 add("trend 1 point" to render(sample.copy(fiveHourTrend = trend(0.56f to 42f), sevenDayTrend = emptyList(), sevenDayElapsed = null), WidgetConfig(WidgetStyle.TREND, pace = true), DpSize(130.dp, 220.dp), problems, "$theme/trend sparse"))
                 add("trend 0/100%" to render(sample.copy(fiveHourPct = 0, fiveHourTrend = trend(0f to 0f, 0.5f to 0f), sevenDayPct = 100, sevenDayResets = "6d 23h", sevenDayTrend = trend(0f to 0f, 0.3f to 100f, 0.6f to 100f)), WidgetConfig(WidgetStyle.TREND), DpSize(203.dp, 102.dp), problems, "$theme/trend edge"))
