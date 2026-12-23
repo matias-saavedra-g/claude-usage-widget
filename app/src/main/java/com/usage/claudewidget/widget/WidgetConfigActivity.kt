@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -38,6 +39,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -223,6 +225,36 @@ private fun ConfigScreen(
                 )
             }
 
+            OptionCard("Pace") {
+                // Numbers has no gauge to put the marker on.
+                val available = config.style != WidgetStyle.NUMBERS
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = config.pace,
+                            enabled = available,
+                            role = Role.Switch,
+                            onValueChange = { update(config.copy(pace = it)) },
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Show pace marker", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Switch(checked = config.pace && available, onCheckedChange = null, enabled = available)
+                }
+                Text(
+                    when (config.style) {
+                        WidgetStyle.NUMBERS -> "The Numbers style has no gauge to mark."
+                        WidgetStyle.TREND -> "The dashed line is an even pace that reaches 100% at the reset. " +
+                            "Usage below it lasts until the reset if you keep the same average."
+                        else -> "A tick marks how much of the window has passed. " +
+                            "Usage short of the tick lasts until the reset if you keep the same average."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             OptionCard("Background") {
                 ChipRow(WidgetBackground.entries, config.background, label = { it.label }) {
                     update(config.copy(background = it))
@@ -252,6 +284,11 @@ private val SAMPLE_STATE = WidgetState(
     fiveHourPct = 42, fiveHourResets = "2h 13m",
     sevenDayPct = 18, sevenDayResets = "4d 6h",
     stale = false, updatedAt = "",
+    fiveHourElapsed = 0.56f, sevenDayElapsed = 0.39f,
+    fiveHourTrend = listOf(0f to 0f, 0.1f to 6f, 0.25f to 8f, 0.35f to 24f, 0.48f to 27f, 0.56f to 42f)
+        .map { (x, y) -> TrendPoint(x, y) },
+    sevenDayTrend = listOf(0f to 0f, 0.08f to 5f, 0.14f to 5f, 0.24f to 11f, 0.3f to 11f, 0.39f to 18f)
+        .map { (x, y) -> TrendPoint(x, y) },
 )
 
 /** Renders the real widget content with Glance at [size], over a wallpaper-like backdrop. */
@@ -264,7 +301,7 @@ private fun WidgetPreview(config: WidgetConfig, size: DpSize) {
         views = runCatching {
             // Real numbers when available; sample numbers before the first fetch (or if the
             // stored data can't be read), so the preview always shows the layout.
-            val state = runCatching { UsageWidget.readState(context) }.getOrNull()
+            val state = runCatching { UsageWidget.readState(context, config) }.getOrNull()
                 ?.takeIf { it.hasData && !it.needsLogin }
                 ?: SAMPLE_STATE
             GlanceRemoteViews().compose(context, size) {

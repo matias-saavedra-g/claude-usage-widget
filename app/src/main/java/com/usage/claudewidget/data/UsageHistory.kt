@@ -2,6 +2,7 @@ package com.usage.claudewidget.data
 
 import android.content.Context
 import java.io.File
+import java.io.RandomAccessFile
 import java.io.Writer
 
 /** One recorded fetch. Utilizations are percent, 0..100; times are epoch ms. */
@@ -121,6 +122,29 @@ class UsageHistory private constructor(dir: File) {
         return live.readLines().mapNotNull(::decode).sortedBy { it.t }
     }
 
+    /**
+     * Live samples from [sinceMs] on, oldest first. Reads the file backwards in growing chunks,
+     * so the widget can get the current window without parsing 12 weeks of rows.
+     */
+    @Synchronized
+    fun recent(sinceMs: Long): List<Sample> {
+        val len = live.length()
+        if (len == 0L) return emptyList()
+        var chunk = TAIL_BYTES
+        while (true) {
+            val start = (len - chunk).coerceAtLeast(0L)
+            val bytes = ByteArray((len - start).toInt())
+            RandomAccessFile(live, "r").use { it.seek(start); it.readFully(bytes) }
+            // A chunk that starts mid-file starts mid-row; drop that partial row.
+            val lines = bytes.decodeToString().lines().drop(if (start > 0L) 1 else 0)
+            val rows = lines.mapNotNull(::decode)
+            if (start == 0L || rows.firstOrNull()?.let { it.t < sinceMs } == true) {
+                return rows.filter { it.t >= sinceMs }.sortedBy { it.t }
+            }
+            chunk *= 2
+        }
+    }
+
     /** Moves rows older than [RETENTION_MS] to the archive; cheap when there is nothing to move. */
     private fun archiveOld(now: Long) {
         val cutoff = now - RETENTION_MS
@@ -148,6 +172,9 @@ class UsageHistory private constructor(dir: File) {
     companion object {
         /** How long rows stay in the live file the charts read. */
         const val RETENTION_MS = 12L * 7 * 24 * 3_600_000
+
+        /** First chunk [recent] reads: about 1300 rows, more than a week at 15-minute refreshes. */
+        private const val TAIL_BYTES = 64L * 1024
 
         @Volatile private var instance: UsageHistory? = null
 

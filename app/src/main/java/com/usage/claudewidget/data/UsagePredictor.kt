@@ -77,7 +77,7 @@ object UsagePredictor {
     const val FORECAST_HISTORY_MS = 26L * 7 * 24 * 3_600_000
 
     /** Reset times drift by milliseconds between fetches; anything closer than this is the same window. */
-    private const val SAME_RESET_MS = 30L * 60_000
+    internal const val SAME_RESET_MS = 30L * 60_000
     private const val EWMA_ALPHA = 0.3
     private const val HALF_LIFE_MS = 4L * 7 * 24 * 3_600_000
     private const val ANALOGS = 5

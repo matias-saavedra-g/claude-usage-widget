@@ -20,7 +20,7 @@ Maintained by [Matías Saavedra](https://github.com/matias-saavedra-g). Forked f
 - A notification tells you when the 5-hour window resets.
 - Material 3 design that follows the system theme: light or dark, and wallpaper colors (Material You) on Android 12 or newer, in both the app and the widget.
 - Usage tracker in the app: charts of the current 5-hour and weekly windows, every 5-hour session of the last 7 days, and peak usage per week. A forecast says whether you run out before the reset at your current pace, or that you are OK.
-- Four widget styles (bars, columns, rings, numbers) that adapt from 1×1 to 5×3. Each widget can show both limits or just one, on a solid, translucent or transparent background.
+- Five widget styles (bars, columns, rings, numbers, trend graph) that adapt from 1×1 to 5×3. Each widget can show both limits or just one, on a solid, translucent or transparent background, with an optional pace marker that compares usage with the time passed.
 - A four-point orange star replaces the lobster icon (source: `docs/logo.svg`).
 
 ## Requirements
@@ -56,7 +56,7 @@ The session key expires after a few weeks, or when you sign out of claude.ai in 
 
 ## Widget sizes and styles
 
-<p align="center"><img src="docs/widget-styles.png" alt="The four widget styles at 1×1, 2×1, 4×1, 2×2 and 4×2" width="800" /></p>
+<p align="center"><img src="docs/widget-styles.png" alt="The five widget styles, and four of them with the pace marker, at 1×1, 2×1, 4×1, 2×2 and 4×2" width="800" /></p>
 
 The widget drops in at 2×2 and resizes from 1×1 to about 5×3. It does not just scale up: each size gets its own layout, following Android's [widget quality guidelines](https://developer.android.com/design/ui/mobile/guides/widgets/widget_quality_guide). Small sizes show only the percentages. Larger sizes add labels, reset times, a header and the time of the last update. One-row widgets have a compact layout for landscape and a roomier one for portrait.
 
@@ -64,11 +64,14 @@ Long-press a widget and open its settings to choose, for that widget only:
 
 | Setting | Options |
 | --- | --- |
-| Style | **Bars** (horizontal progress bars), **Columns** (vertical bars, good for tall widgets), **Rings** (circular gauges), **Numbers** (large percentages, no graphics) |
+| Style | **Bars** (horizontal progress bars), **Columns** (vertical bars, good for tall widgets), **Rings** (circular gauges), **Numbers** (large percentages, no graphics), **Trend** (usage graph of the current window) |
 | Show | 5-hour and weekly, 5-hour only, or weekly only. One limit leaves more room for it on a 1×1 widget. |
+| Pace | Off by default. Marks how much of the window has passed: a tick on bars, columns and rings, a dashed diagonal on Trend. Usage short of the mark lasts until the reset if you keep the same average. Numbers has no gauge to mark, and the smallest 1×1 layouts have no room for it. |
 | Background | Solid, translucent (wallpaper shows through), or none |
 
 The settings screen has a live preview at several sizes. Every style follows the system light or dark theme and, on Android 12 or newer, the wallpaper colors and the launcher's corner radius. A limit at 90% or more turns red. Widgets placed before version 1.5 keep the bars style until you change it.
+
+In the Trend style, the frame is the whole window from left to right and 0 to 100% from bottom to top, so the empty part on the right is the time left. Each limit has its own graph, because the two windows have different time scales. Small line charts lose accuracy below about 7 mm (43 dp) of height ([Heer et al., 2009](https://idl.uw.edu/papers/horizon)), so sizes without that room, such as 1×1 with both limits, show the numbers instead. Forecasts stay in the app, where there is room to explain them.
 
 ## How it works
 

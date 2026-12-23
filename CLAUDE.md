@@ -65,6 +65,8 @@ There is no KVM, so the Android emulator cannot run. Check UI with the Robolectr
 
 - Size classes are in `widget/UsageGlanceUi.kt` (`WidgetSizes`): widths 48/110/200 dp, heights 48/80/110/200 dp. They come from the cell math in Android's widget sizing guide. Layouts per style are in `widget/WidgetStyles.kt`.
 - With `SizeMode.Responsive`, `LocalSize` is the size class, not the real size. Each layout must fit the smallest size of its class. Gauges use weights and `ContentScale` to fill extra room.
+- Trend charts need about 43 dp of height; smaller sizes fall back to `NumbersStyle` (see the comment above `TrendStyle`).
+- Trend masks are stretched to fit (`ContentScale.FillBounds`), so pick the `ChartShape` closest to the proportions the chart is shown at.
 - Glance allows at most 10 children per `Row`/`Column`.
 - Don't use `ColorProvider(@ColorRes)` from `androidx.glance.unit` (restricted API, lint error). For resource colors, use a drawable with `background(ImageProvider(...))`.
 
