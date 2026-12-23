@@ -8,20 +8,18 @@ Android home-screen widget (Jetpack Glance) and companion app for Claude Pro/Max
 
 ## Maven Central returns 429: use a mirror
 
-Maven Central (`repo.maven.apache.org`) often answers **HTTP 429 Too Many Requests** to cloud session containers. That breaks Gradle dependency resolution, and Robolectric's own download of `android-all-instrumented` jars.
+Maven Central (`repo.maven.apache.org`) often answers **HTTP 429 Too Many Requests** to cloud session containers, and sometimes to GitHub Actions (Build APK runs 47492771518 on 2026-12-05 and 51254015056 on 2026-12-23 failed that way). So `settings.gradle.kts` lists Google's public mirror, `https://maven-central.storage-download.googleapis.com/maven2/`, before `mavenCentral()`, for both plugins and dependencies.
 
-Use Google's public mirror of Maven Central, `https://maven-central.storage-download.googleapis.com/maven2/`. Configure it with a **user-level Gradle init script**, outside the repository, so the committed build and CI stay unchanged. GitHub Actions is usually not rate limited, but it can be: Build APK run 47492771518 (2026-12-05) failed on Maven Central 429s, so rerun a failed workflow before suspecting the code. After a push that should release, watch the run to the end (`gh run watch <id> --exit-status`).
+- Keep the mirror **before** `mavenCentral()`. Gradle stops at a 429 instead of falling back to the next repository, so the order matters. Artifacts the mirror doesn't have get a 404 and resolve from the next repository as usual.
+- Don't add `allprojects { repositories { ... } }`: `settings.gradle.kts` uses `RepositoriesMode.FAIL_ON_PROJECT_REPOS`, so project-level repositories fail the build.
+
+Robolectric downloads its `android-all-instrumented` jars itself, not through Gradle, so the tests need one more setting. In a cloud session, put it in a **user-level Gradle init script**, outside the repository:
 
 ```bash
 mkdir -p ~/.gradle/init.d
-cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
-// Local only: try Google's Maven Central mirror first (Maven Central rate-limits cloud containers).
-beforeSettings { settings ->
-    settings.pluginManagement.repositories { maven { url "https://maven-central.storage-download.googleapis.com/maven2/" } }
-    settings.dependencyResolutionManagement.repositories { maven { url "https://maven-central.storage-download.googleapis.com/maven2/" } }
-}
+cat > ~/.gradle/init.d/robolectric-mirror.gradle <<'EOF'
+// Local only: Robolectric downloads android-all jars itself; point it at Google's Maven Central mirror.
 allprojects {
-    // Robolectric downloads android-all jars itself, not through Gradle.
     tasks.withType(Test).configureEach {
         systemProperty "robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/"
     }
@@ -29,12 +27,9 @@ allprojects {
 EOF
 ```
 
-How it works:
-- `beforeSettings` adds the mirror **before** the repositories declared in `settings.gradle.kts`, so it is tried first. Gradle stops at a 429 instead of falling back to the next repository, so the order matters. Artifacts the mirror doesn't have (Google Maven, Gradle plugins) get a 404 and resolve from `google()` / `gradlePluginPortal()` as usual.
-- Don't add `allprojects { repositories { ... } }`: `settings.gradle.kts` uses `RepositoriesMode.FAIL_ON_PROJECT_REPOS`, so project-level repositories fail the build.
-- The `robolectric.dependency.repo.url` system property points Robolectric's `MavenArtifactFetcher` at the mirror. Without it, the render tests fail with an `IOException` from `HttpURLConnection` even when Gradle itself resolved everything.
+Without it, the render tests can fail with an `IOException` from `HttpURLConnection` even when Gradle itself resolved everything.
 
-If a single download still fails with 429, rerun the same Gradle command: Gradle caches what it already fetched.
+If a download still fails with 429, rerun the same Gradle command (Gradle caches what it already fetched) or the failed workflow before suspecting the code. After a push that should release, watch the run to the end.
 
 ## Android SDK in a cloud session
 
